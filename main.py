@@ -6,7 +6,7 @@ from fastapi.responses import JSONResponse
 app = FastAPI()
 
 EMAIL = "23f3001874@ds.study.iitm.ac.in"
-ALLOWED_ORIGIN = "https://wilsonsuraiya7.github.io"
+ALLOWED_ORIGIN = "https://dash-hg2otr.example.com"
 
 
 @app.middleware("http")
