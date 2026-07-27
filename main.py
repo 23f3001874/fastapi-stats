@@ -3,7 +3,14 @@ import uuid
 from fastapi import FastAPI, Request, Response, Query
 from fastapi.responses import JSONResponse
 
-app = FastAPI()
+import mailroom
+import incident_agent
+
+app = FastAPI(title="GA5 Multi-Solver & Stats Service")
+
+# Mount GA5 Q9 & Q11 routers
+app.include_router(mailroom.router)
+app.include_router(incident_agent.router)
 
 EMAIL = "23f3001874@ds.study.iitm.ac.in"
 ALLOWED_ORIGIN = "https://dash-hg2otr.example.com"
@@ -14,7 +21,6 @@ async def add_middleware_headers(request: Request, call_next):
     request_id = str(uuid.uuid4())
     start_time = time.time()
 
-    # Handle CORS preflight (OPTIONS) manually — strict per-origin policy
     if request.method == "OPTIONS":
         origin = request.headers.get("origin", "")
         if origin == ALLOWED_ORIGIN:
@@ -24,7 +30,6 @@ async def add_middleware_headers(request: Request, call_next):
             response.headers["Access-Control-Allow-Headers"] = "*"
             response.headers["Access-Control-Max-Age"] = "86400"
         else:
-            # Reject preflight from any other origin — no ACAO header
             response = Response(status_code=403)
         process_time = time.time() - start_time
         response.headers["X-Request-ID"] = request_id
@@ -37,7 +42,6 @@ async def add_middleware_headers(request: Request, call_next):
     response.headers["X-Request-ID"] = request_id
     response.headers["X-Process-Time"] = f"{process_time:.6f}"
 
-    # Add CORS header only for the allowed origin on actual requests
     origin = request.headers.get("origin", "")
     if origin == ALLOWED_ORIGIN:
         response.headers["Access-Control-Allow-Origin"] = ALLOWED_ORIGIN
@@ -69,4 +73,9 @@ async def stats(values: str = Query(...)):
 
 @app.get("/")
 async def root():
-    return {"status": "ok", "service": "stats"}
+    return {
+        "status": "ok",
+        "service": "ga5-incident-response-agent",
+        "profiles": [mailroom.PROFILE, incident_agent.PROFILE],
+        "endpoints": ["/v2/incidents", "/propose", "/commit", "/stats"]
+    }
